@@ -63,9 +63,9 @@ def control(x: np.ndarray, kind: str, *, kmax: float = 20.0,
     if kind == "open":
         return np.zeros(3), 0.0, req
     if kind == "fixed3":
-        k = 3.0
+        k = min(3.0, kmax)      # fixed gains respect the configured cap
     elif kind == "fixed20":
-        k = 20.0
+        k = min(20.0, kmax)     # (SFTS-0 defect fix: was uncapped)
     elif kind == "adaptive":
         k = min(kmax, req)
     elif kind == "pid":
@@ -89,9 +89,12 @@ def run_lorenz(x0: np.ndarray, kind: str, *, kmax: float = 20.0,
     sampled on the output grid and reported, never hidden."""
     dt_out = t_end / 1500
 
+    gains_used: list[float] = []
+
     def ode(t: float, y: np.ndarray) -> np.ndarray:
         x = y[:3]
-        u, _, _ = control(x, kind, kmax=kmax, rate=rate, int_e=y[5:8])
+        u, g_used, _ = control(x, kind, kmax=kmax, rate=rate, int_e=y[5:8])
+        gains_used.append(g_used)
         return np.r_[f(x) + u, u @ u, np.linalg.norm(u), (x - TARGET)]
 
     y0 = np.r_[np.asarray(x0, float), 0.0, 0.0, np.zeros(3)]
@@ -114,7 +117,8 @@ def run_lorenz(x0: np.ndarray, kind: str, *, kmax: float = 20.0,
             dV = float(e @ (f(x) + u))
             if dV + 2 * rate * 0.5 * float(e @ e) > 1e-8:
                 violations += 1
-    return {"final_error": float(errs[-1]),
+    return {"max_gain_used": float(max(gains_used, default=0.0)),
+            "final_error": float(errs[-1]),
             "median_error_tail": float(np.median(errs[-250:])),
             "control_effort": float(sol.y[3, -1]),
             "integrated_force": float(sol.y[4, -1]),

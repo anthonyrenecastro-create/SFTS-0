@@ -53,16 +53,35 @@ class Context:
     observation_age_s: float = 0.0
     max_observation_age_s: float = 5.0
     authorized: bool = False
+    timestamp_s: float | None = None
 
 
 @dataclass
 class Supervisor:
     state: State = State.SAFE
     log: list = field(default_factory=list)
+    _last_timestamp: float | None = field(default=None, repr=False)
 
     def _gate(self, ctx: Context) -> None:
         if not np.isfinite(np.asarray(ctx.inputs, dtype=float)).all():
             raise GateError("nonfinite_input")
+        # Energy and timing quantities: NaN comparisons are False, so
+        # finiteness must be checked explicitly (SFTS-0 defect fix).
+        for name, reason in (("stored_j", "nonfinite_energy_stored"),
+                             ("required_j", "nonfinite_energy_required"),
+                             ("observation_age_s", "nonfinite_observation_age")):
+            if not np.isfinite(getattr(ctx, name)):
+                raise GateError(reason)
+        if ctx.stored_j < 0 or ctx.required_j < 0:
+            raise GateError("negative_energy")
+        if ctx.observation_age_s < 0:
+            raise GateError("invalid_observation_age")
+        if ctx.timestamp_s is not None:
+            if not np.isfinite(ctx.timestamp_s):
+                raise GateError("invalid_timestamp")
+            if (self._last_timestamp is not None
+                    and ctx.timestamp_s < self._last_timestamp):
+                raise GateError("invalid_timestamp_nonmonotonic")
         if any(u not in KNOWN_UNITS for u in ctx.units):
             raise GateError("unknown_units")
         if ctx.stored_j < ctx.required_j:
@@ -89,12 +108,15 @@ class Supervisor:
             self.state = State.ABORT
             self.log.append(f"ABORT: {e.reason}")
             raise
+        if ctx.timestamp_s is not None:
+            self._last_timestamp = ctx.timestamp_s
         nxt = _FLOW[self.state]
         self.log.append(f"{self.state.value} -> {nxt.value}")
         self.state = nxt
         return self.state
 
     def reset(self) -> State:
+        self._last_timestamp = None
         self.state = State.SAFE
         self.log.append("RESET -> SAFE")
         return self.state
