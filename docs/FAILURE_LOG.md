@@ -35,3 +35,29 @@
    certificate violations out of 801 samples. The starter's adaptive
    case is therefore NOT qualified, exactly as the directive warned.
    Recorded in results/gates/g1.json.
+7. **Supervisor NaN gate bypass (SFTS-0.2 §3 finding).** NaN stored
+   energy passed the supervisor because NaN comparisons are False.
+   Reproduced by `tests/test_defects.py`, then fixed with explicit
+   finiteness checks on all energy/timing quantities, negative-energy
+   rejection, and nonmonotonic-timestamp rejection.
+8. **Fixed-gain CRP ignored kmax (SFTS-0.2 §3 finding).** `fixed3` /
+   `fixed20` in `sfts0/crp.py` returned their nominal gains even when
+   kmax was lower. Reproduced by test, fixed (gains clipped to kmax,
+   max gain used now reported by the runner).
+9. **Field-matter preload artifacts (found during E01 review).** The
+   first field-matter configuration started with a stressed internal
+   spring and a support-preloaded reaction body, producing a ~0.1 m
+   transient unrelated to the drive. Fixed (spring about r0;
+   equilibrium initial placement); E01 response is now the drive-scale
+   0.33 mm. A displacement metric that read absolute position instead
+   of deviation-from-equilibrium was corrected in the same pass.
+10. **E14 capacity rejection.** At 20 W peak the starter budget's
+    default 2 J usable capacity rejects the pulse by design; the
+    sweep declares a 10 J capacity explicitly.
+11. **E18 holdout OUTSIDE frozen tolerance.** With the corrected
+    drive-scale metric, the frozen holdout perturbation (1e-4 m/s)
+    produces a 38% relative deviation vs the frozen 25% band. The
+    frozen parameters were NOT loosened after the fact; E18 is
+    recorded as a fail with this analysis, and the tolerance/
+    perturbation pairing is flagged as a protocol-design defect for
+    the next revision.

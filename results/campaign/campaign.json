@@ -1,0 +1,181 @@
+{
+  "frozen": {
+    "campaign_version": "0.2.0",
+    "plant_duration_s": 4.0,
+    "e11_starts_seed": 777,
+    "e11_n_starts": 12,
+    "e11_kmax": 20.0,
+    "holdout_seed": 31337,
+    "tolerances": {
+      "ledger_j": 1e-06,
+      "momentum": 1e-08,
+      "holdout_metric_rel": 0.25
+    }
+  },
+  "frozen_hash": "120f8d988e345cf27c811ab0c09c1e195aa50ccf66741e06bfd7d4d7bb4ac6a7",
+  "label": "SIMULATED",
+  "E01": {
+    "peak_payload_m": 0.00033314331459653734,
+    "energy_residual_max_j": 1.4264233418636901e-13,
+    "momentum_residual_max": 2.6893296075324036e-18
+  },
+  "E02": {
+    "peak_payload_m": 0.0003265787326267172,
+    "delta_vs_E01_m": 6.564581969820127e-06
+  },
+  "E03": {
+    "trajectory_delta_max": 0.0
+  },
+  "E04": {
+    "B_density_only": 0.13664568579054306
+  },
+  "E05": {
+    "B_full": 0.13995358757101956,
+    "B_phase_flipped": 0.13580271018573326,
+    "phase_sensitivity": 0.0041508773852863
+  },
+  "E06": {
+    "B": 0.13995358757101956,
+    "alignment": 1.0
+  },
+  "E07": {
+    "storage_coupled": 0.2543814202793573,
+    "storage_uncoupled": 0.25804708509248653,
+    "storage_k4": 0.4249617050315885,
+    "ledger_residual_max": 5.852203721623539e-10
+  },
+  "E08": {
+    "storage_on": 0.23217631467403993,
+    "storage_off": 0.10873588047411102,
+    "ledger_residual_max": 7.69650038145997e-10
+  },
+  "E09": {
+    "g0": {
+      "storage_final": 0.3832538671762278,
+      "betti": [
+        1,
+        0,
+        1
+      ],
+      "ledger_residual_max": 2.9811941804069875e-10
+    },
+    "g1": {
+      "storage_final": 0.2543814202793573,
+      "betti": [
+        1,
+        2,
+        1
+      ],
+      "ledger_residual_max": 5.852203721623539e-10
+    },
+    "g5": {
+      "storage_final": 0.9138226904659932,
+      "betti": [
+        1,
+        10,
+        1
+      ],
+      "ledger_residual_max": 5.191672647342216e-10
+    },
+    "g12": {
+      "storage_final": 1.4889635388253644,
+      "betti": [
+        1,
+        24,
+        1
+      ],
+      "ledger_residual_max": 1.4803788750406e-10
+    }
+  },
+  "E10": {
+    "fixed_violations": 270,
+    "adaptive_violations": 246,
+    "fixed_effort": 1.3582893021125695e-12,
+    "adaptive_effort": 8.310810323634454e-12,
+    "note": "Sampled violations under the starter's 1 mN force cap; neither policy is qualified."
+  },
+  "E11": {
+    "median_final_error": {
+      "open": 16.771969281186834,
+      "pid_aw": 0.06187684425628908,
+      "fixed3": 3.0817958972472916e-14,
+      "fixed20": 1.5125043546110195e-14,
+      "adaptive2": 1.1807378019708072e-07
+    },
+    "sampled_violations": {
+      "open": 31256,
+      "pid_aw": 42103,
+      "fixed3": 0,
+      "fixed20": 0,
+      "adaptive2": 0
+    },
+    "adaptive_infeasible_runs": 0,
+    "adaptive_beats_strongest_conventional": false,
+    "protocol": "revised (RK4, feasibility-flagged); the archived DOP853 G2 result stands separately"
+  },
+  "E12": {
+    "sep_0.03": 2.206964292844356e-05,
+    "sep_0.05": 2.1856450174963752e-05,
+    "sep_0.1": 2.516794762388896e-06,
+    "sep_0.2": 1.073480409288038e-08
+  },
+  "E13": {
+    "m_0.05": {
+      "peak_payload_m": 0.00047672671627921326,
+      "net_com_m": -1.5314861553060444e-07
+    },
+    "m_0.1": {
+      "peak_payload_m": 0.00033314331459653734,
+      "net_com_m": -2.203630266872647e-07
+    },
+    "m_0.2": {
+      "peak_payload_m": 9.87268513604686e-05,
+      "net_com_m": -5.007584497097872e-07
+    }
+  },
+  "E14": {
+    "peak_5.0W": {
+      "delivered_j": 0.5,
+      "source_j": 0.625,
+      "loss_j": 0.125,
+      "average_delivered_w": 0.2898550724637681
+    },
+    "peak_10.0W": {
+      "delivered_j": 1.0,
+      "source_j": 1.25,
+      "loss_j": 0.25,
+      "average_delivered_w": 0.425531914893617
+    },
+    "peak_20.0W": {
+      "delivered_j": 2.0,
+      "source_j": 2.5,
+      "loss_j": 0.5,
+      "average_delivered_w": 0.5555555555555556
+    }
+  },
+  "E15": {
+    "momentum_residual_max": 2.6893296075324036e-18,
+    "independent_evolution": true,
+    "pass": true
+  },
+  "E16": {
+    "peak_true_m": 0.00033314331459653734,
+    "peak_observed_m": 0.00034397539455164916,
+    "abs_error_m": 1.083207995511182e-05,
+    "sensor_uncertainty_1sigma": 1.1761519176251569e-05
+  },
+  "E17": {
+    "alignment_from_coupled_field": 1.0,
+    "hypothetical_e_int_j": 1e-06,
+    "peak_payload_m": 0.000335363707029572,
+    "delta_vs_E01_m": 2.220392433034679e-06,
+    "energy_residual_max_j": 1.7287159773841183e-13,
+    "interpretation": "Declared hypothetical potential at 1 uJ scale; not a measured coupling."
+  },
+  "E18": {
+    "holdout_peak_payload_m": 0.0004595065912421231,
+    "relative_deviation_vs_E01": 0.37930605570945225,
+    "within_frozen_tolerance": false,
+    "frozen_hash": "120f8d988e345cf27c811ab0c09c1e195aa50ccf66741e06bfd7d4d7bb4ac6a7"
+  }
+}

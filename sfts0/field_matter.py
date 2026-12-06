@@ -101,7 +101,10 @@ def simulate(cfg: FieldMatterConfig, *, t_end: float = 4.0, n: int = 2001,
     momentum P - P0 - I_support = 0 (support is the only external
     force; the actuator and all interaction forces are internal)."""
     y_init = np.zeros(8)
-    y_init[2] = -cfg.r0_m  # reaction at -r0 so r = xp - xr = r0
+    # Equilibrium placement: reaction body at the support anchor (xr=0),
+    # payload at +r0, so separation = r0 with every spring unstressed
+    # and only the actuator perturbs the assembly.
+    y_init[0] = cfg.r0_m
     if y0 is not None:
         y_init[:4] = y0
 
@@ -109,7 +112,7 @@ def simulate(cfg: FieldMatterConfig, *, t_end: float = 4.0, n: int = 2001,
         xp, vp, xr, vr = y[:4]
         r = xp - xr
         f_act = cfg.drive_n * np.sin(2 * np.pi * cfg.drive_hz * t)
-        f_spring = -cfg.k_internal * r - cfg.c_internal * (vp - vr)
+        f_spring = -cfg.k_internal * (r - cfg.r0_m) - cfg.c_internal * (vp - vr)
         f_conv = -cfg.k_conv * (r - cfg.r0_m)
         f_hyp = -du_hyp_dr(r, t, cfg)
         f_int_p = f_spring + f_conv + f_hyp + f_act   # on payload
@@ -134,7 +137,7 @@ def simulate(cfg: FieldMatterConfig, *, t_end: float = 4.0, n: int = 2001,
     xp, vp, xr, vr = Y[0], Y[1], Y[2], Y[3]
     r = xp - xr
     ke = 0.5 * cfg.payload_kg * vp**2 + 0.5 * cfg.reaction_kg * vr**2
-    pe = (0.5 * cfg.k_internal * r**2 + 0.5 * cfg.k_support * xr**2
+    pe = (0.5 * cfg.k_internal * (r - cfg.r0_m) ** 2 + 0.5 * cfg.k_support * xr**2
           + 0.5 * cfg.k_conv * (r - cfg.r0_m) ** 2
           + np.array([u_hyp(ri, ti, cfg) for ri, ti in zip(r, t)]))
     e_mech = ke + pe

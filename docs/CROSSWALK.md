@@ -14,3 +14,15 @@
 | Metrology kinds (SYNTHETIC / MEASUREMENT_RECORD / PREDICTION), CoM ALGEBRAIC vs INDEPENDENT | `sfts0/metrology.py` | Starter plant's momentum is algebraic reconstruction (its own comment says so) |
 | Supervisor SAFE→PREPARE→ARM→TEST→MEASURE→COOL→SAFE, abort latch | `sfts0/supervisor.py` | Guards virtual actuation only |
 | Heating, EM attraction path, seeded noise (extended plant studies) | `sfts0/plant.py` | Subclass of the preserved plant; every added force ledgered |
+
+## SFTS-0.2 additions
+
+| Concept | Code | Notes |
+| --- | --- | --- |
+| Coupled layers (WFB modes, IFT, QAGLE, UST projection/coarse-graining) | `sfts0/coupled_field.py` | Three WFB modes explicitly separated; ledgers never combined |
+| Field-matter engine (independent bodies, F=-∇U, declared hypothetical potential) | `sfts0/field_matter.py` | Momentum independently evolved; support impulse closes the ledger |
+| CRP 0.2 (feasibility-flagged adaptive2, anti-windup PID, noise/delay RK4 runner, Benettin, selective damping, sensitivity) | `sfts0/crp.py` (appended; originals unchanged) | Archived G2 stays reproducible |
+| CQEB thermal/repetition/balance | `sfts0/cqeb.py` | Over the preserved starter budget |
+| Scaling calculator (theoretical, read-only) | `sfts0/sfts_scaling.py` | Imports nothing from the engine |
+| Metrology 0.2 (series metrics, phase coherence, bootstrap CI, blinding with commitment, multi-channel sensor) | `sfts0/metrology.py` | Systematics reported separately from random uncertainty |
+| Campaign E01–E18 with frozen protocol hash | `sfts0/campaign.py`, `sfts0/cli.py` | `python -m sfts0.cli campaign` |

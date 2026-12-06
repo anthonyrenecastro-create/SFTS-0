@@ -1,4 +1,4 @@
-# SFTS-0 — Stellar Field Transit Research Laboratory
+# SFTS-0.2 — Coupled Field Interaction & Metrology Engine
 
 **SIMULATION ONLY.** Ground-based, uncrewed, low-energy simulation and
 measurement-research phase of SFTS v3.0. This is not the 4 GW
@@ -40,17 +40,33 @@ are outputs of this code.
 
 | Gate | Result |
 | --- | --- |
-| G0 analytic nulls & ledgers | **PASS** — energy residual 4e-15 J, zero-coupling response exactly 0, WFB diagnostic motion delta exactly 0, solver refinement 6e-17 |
-| G1 conventional comparisons | RUN — six starter cases with blinded labels; **the in-plant fixed and adaptive controllers both show sampled certificate violations (542 / 518 of 801) and are NOT qualified** |
-| G2 CRP matched comparison (24 held-out starts) | **FAIL vs the proposed threshold** — adaptive beats PID (paired median +100%, CI excludes 0) but does not beat fixed gain k=3 (paired median −0.65, CI includes 0); adaptive feasible at cap, zero sampled violations |
-| G3 physical residuals | DISABLED — no physical evidence exists in this repository |
+| G0 mathematical & numerical integrity | **PASS** — 60 tests; energy residual 4e-15 J (starter) / 1.4e-13 J (field-matter); momentum 2.7e-18 (independently evolved); diagnostic motion delta exactly 0 |
+| G1 conventional recovery | Demonstrated — hypothetical off ⇒ conventional exactly (bit-identical); **in-plant controllers NOT qualified** (sampled certificate violations 542 / 518 of 801 under the 1 mN cap; reported infeasible-at-cap) |
+| G2 control qualification | **FAIL (both protocols)** — archived DOP853 benchmark retained; revised E11 protocol: adaptive2 median 1.2e-07 vs fixed3 3.1e-14. Adaptive does not beat the strongest matched conventional comparator |
+| G3 physical validation | DISABLED — no physical evidence exists in this repository |
 | G4/G5 | DISABLED |
+
+SFTS-0.2 additions: `coupled_field` (WFB three modes, UST observable
+projection, coarse-graining), `field_matter` (independent two-body
+engine, F = −∇U, declared hypothetical potential with exact
+conventional limit), CRP 0.2 (feasibility-flagged adaptive, anti-windup
+PID, noise/delay modeling, Benettin exponents, selective spectral
+damping), CQEB thermal/balance tracking, the theoretical scaling
+calculator (`sfts_scaling`, read-only), metrology 0.2 (series metrics,
+phase coherence, bootstrap CIs, commitment-blinded analysis,
+multi-channel sensor systematics), and the E01–E18 campaign under a
+frozen protocol hash (`python -m sfts0.cli campaign`; **E18 holdout
+fell OUTSIDE the frozen tolerance — recorded as a fail, protocol not
+loosened after the fact**). Reports: `docs/reports/`; equations:
+`docs/EQUATION_REGISTRY.md`.
 
 ## Run
 
 ```
 pip install -r requirements.txt
-python -m unittest discover -s tests -v     # 34 tests
+python -m unittest discover -s tests -v     # 60 tests
+python -m sfts0.cli campaign                # E01-E18 campaign
+python -m sfts0.cli gates                   # G0/G1/G2 artifacts
 python -m sfts0 --out results/new_run       # the six baseline cases
 streamlit run dashboard/app.py              # research dashboard
 ```

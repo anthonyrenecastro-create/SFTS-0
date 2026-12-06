@@ -22,22 +22,32 @@ import numpy as np
 class SensorModel:
     gain: float = 1.0
     bias: float = 0.0
-    drift_per_s: float = 0.0
-    noise_sigma: float = 0.0
-    jitter_s: float = 0.0
+    drift_per_s: float = 0.0          # thermal drift channel
+    noise_sigma: float = 0.0          # broadband noise
+    jitter_s: float = 0.0             # timing jitter
+    vibration_sigma: float = 0.0      # mechanical vibration channel
+    emi_sigma: float = 0.0            # electrical interference channel
+    calibration_error: float = 0.0    # fractional gain error (systematic)
 
     def observe(self, t: np.ndarray, truth: np.ndarray, *,
                 seed: int = 0) -> dict:
         rng = np.random.default_rng(seed)
         t_obs = t + (rng.normal(0.0, self.jitter_s, size=len(t))
                      if self.jitter_s else 0.0)
-        y = (self.gain * truth + self.bias + self.drift_per_s * t
-             + (rng.normal(0.0, self.noise_sigma, size=len(t))
-                if self.noise_sigma else 0.0))
+        y = ((self.gain * (1.0 + self.calibration_error)) * truth
+             + self.bias + self.drift_per_s * t)
+        for sigma in (self.noise_sigma, self.vibration_sigma,
+                      self.emi_sigma):
+            if sigma:
+                y = y + rng.normal(0.0, sigma, size=len(t))
+        total_sigma = float(np.hypot(
+            np.hypot(self.noise_sigma, self.vibration_sigma),
+            self.emi_sigma))
         return {"t": t_obs, "y": y, "kind": "SYNTHETIC",
                 "uncertainty_1sigma": float(np.hypot(
-                    self.noise_sigma,
-                    abs(self.drift_per_s) * float(t[-1] - t[0]) / np.sqrt(12)))}
+                    total_sigma,
+                    abs(self.drift_per_s) * float(t[-1] - t[0]) / np.sqrt(12))),
+                "systematic_gain_error": self.calibration_error}
 
 
 def import_record_csv(path: str | Path) -> dict:
@@ -63,3 +73,70 @@ def com_check(masses: np.ndarray, positions: np.ndarray,
             "max_abs_residual": float(np.max(np.abs(
                 np.asarray(reported_com) - recon))),
             "kind": ("INDEPENDENT" if independently_observed else "ALGEBRAIC")}
+
+
+# ---------------------------------------------------------------------------
+# SFTS-0.2 upgrades (section 8).
+
+def series_metrics(t: np.ndarray, x: np.ndarray, *,
+                   force: np.ndarray | None = None,
+                   power_w: float | None = None,
+                   energy_in_j: float | None = None) -> dict:
+    """Standard measurement reductions for a displacement series."""
+    t = np.asarray(t, float)
+    x = np.asarray(x, float)
+    v = np.gradient(x, t)
+    a = np.gradient(v, t)
+    out = {"peak_displacement_m": float(np.max(np.abs(x))),
+           "rms_displacement_m": float(np.sqrt(np.mean(x**2))),
+           "net_displacement_m": float(x[-1] - x[0]),
+           "peak_velocity_m_s": float(np.max(np.abs(v))),
+           "peak_acceleration_m_s2": float(np.max(np.abs(a)))}
+    if force is not None:
+        out["impulse_n_s"] = float(np.trapezoid(force, t))
+        if power_w:
+            out["force_per_watt"] = float(np.max(np.abs(force))) / power_w
+    if energy_in_j:
+        out["displacement_per_joule"] = abs(out["net_displacement_m"]) / energy_in_j
+    return out
+
+
+def phase_coherence(t: np.ndarray, x: np.ndarray, freq_hz: float) -> float:
+    """Phase coherence at a drive frequency: resultant length of the
+    demodulated phase, in [0, 1] (1 = perfectly phase-locked)."""
+    t = np.asarray(t, float)
+    z = np.asarray(x, float) * np.exp(-2j * np.pi * freq_hz * t)
+    # Low-pass by block averaging over ~5 cycles.
+    n = max(1, int(len(t) / 20))
+    blocks = [np.mean(z[i:i + n]) for i in range(0, len(z) - n + 1, n)]
+    phases = np.angle(blocks)
+    return float(np.abs(np.mean(np.exp(1j * phases)))) if len(phases) else 0.0
+
+
+def bootstrap_ci(values: np.ndarray, *, seed: int = 0, n_boot: int = 2000,
+                 statistic=np.median) -> tuple[float, float]:
+    rng = np.random.default_rng(seed)
+    values = np.asarray(values, float)
+    stats = [float(statistic(rng.choice(values, size=len(values),
+                                         replace=True)))
+             for _ in range(n_boot)]
+    lo, hi = np.percentile(stats, [2.5, 97.5])
+    return float(lo), float(hi)
+
+
+def blind_conditions(metrics: dict, *, seed: int = 0) -> tuple[dict, dict]:
+    """Randomized blind IDs + a separately held unblinding record with
+    a SHA-256 commitment to the mapping (tamper-evident)."""
+    import hashlib
+    import json as _json
+    rng = np.random.default_rng(seed)
+    names = sorted(metrics)
+    perm = rng.permutation(len(names))
+    blinded, unblind = {}, {}
+    for bid_idx, src_idx in enumerate(perm):
+        bid = f"cond_{bid_idx:02d}"
+        blinded[bid] = metrics[names[src_idx]]
+        unblind[bid] = names[src_idx]
+    commitment = hashlib.sha256(
+        _json.dumps(unblind, sort_keys=True).encode()).hexdigest()
+    return blinded, {"unblind": unblind, "commitment_sha256": commitment}
