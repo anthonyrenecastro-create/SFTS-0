@@ -1,70 +1,98 @@
 """Acceptance-gate experiment runners (G0, G1, G2 — simulation only).
 
-G3 (physical measurement records) is not implemented as a claim path:
-it exists only as the metrology import + residual-accounting scaffold,
-and no result in this package is physical evidence. G4/G5 are disabled.
+Built on the PRESERVED starter plant (`sfts0.model`) and its six
+cases. G3 (physical measurement records) exists only as the metrology
+import + residual-accounting scaffold; nothing here is physical
+evidence. G4/G5 are disabled.
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 
-from .model import ResonatorConfig, baseline_case, simulate
-from .plant import PlantConfig, simulate_plant
+from .model import Config, Plant
+from .plant import ExtendedPlant
 from . import crp
+
+CASE_NAMES = ("baseline", "null_coupling", "diagnostic_off", "phase_pi",
+              "fixed_control", "adaptive_control")
+
+
+def starter_case(name: str, base: Config | None = None) -> Config:
+    base = base or Config()
+    return {
+        "baseline": base,
+        "null_coupling": replace(base, coupling_n_m=0.0),
+        "diagnostic_off": replace(base, wfb_enabled=False),
+        "phase_pi": replace(base, initial_phase_rad=np.pi),
+        "fixed_control": replace(base, policy="fixed"),
+        "adaptive_control": replace(base, policy="adaptive"),
+    }[name]
 
 
 def g0_checks() -> dict:
+    """Analytic nulls, ledgers, refinement — on the preserved plant."""
     out = {}
-    r = simulate_plant(PlantConfig(), t_end=1.0, n=1001)
-    out["energy_residual_max_j"] = float(np.max(np.abs(r["energy_residual_j"])))
-    out["momentum_drift_max"] = float(np.max(np.abs(r["momentum"] - r["momentum"][0])))
-    out["zero_coupling_x2_max"] = baseline_case("zero_coupling_null")["observable"]
-    out["wfb_diagnostic_motion_delta"] = baseline_case("phase_on_off")["observable"]
-    # Symmetry: swapping the two identical resonators mirrors the motion.
-    y0 = np.array([0.01, 0.0, -0.004, 0.0, 0.0, 0.0])
-    a = simulate(ResonatorConfig(drive_amplitude=0.0), y0=y0, t_end=1.0)
-    b = simulate(ResonatorConfig(drive_amplitude=0.0),
-                 y0=np.array([-0.004, 0.0, 0.01, 0.0, 0.0, 0.0]), t_end=1.0)
-    out["symmetry_max_dev"] = float(max(
-        np.max(np.abs(a["y"][0] - b["y"][2])), np.max(np.abs(a["y"][2] - b["y"][0]))))
-    # Solver refinement: coarse vs fine tolerance on the same plant.
-    lo = simulate(ResonatorConfig(), t_end=1.0, rtol=1e-7)
-    hi = simulate(ResonatorConfig(), t_end=1.0, rtol=1e-10)
-    out["solver_refinement_max_dev"] = float(np.max(np.abs(lo["y"] - hi["y"])))
+    data, metrics = Plant(Config()).run()
+    out["energy_residual_max_j"] = metrics["max_energy_residual_j"]
+    # Momentum in the starter plant is an ALGEBRAIC reconstruction from
+    # the separation coordinate (labeled, not independent evidence).
+    out["momentum_reconstruction_max"] = metrics[
+        "max_reconstructed_momentum_residual"]
+    out["momentum_kind"] = "ALGEBRAIC"
+    null_data, null_metrics = Plant(starter_case("null_coupling")).run()
+    out["zero_coupling_peak_payload_m"] = null_metrics[
+        "peak_payload_displacement_m"]
+    # Diagnostic on/off: the WFB diagnostic is never evaluated in the
+    # dynamics, so trajectories must be bit-identical; only the
+    # diagnostic channel itself changes (to exactly zero).
+    off_data, _ = Plant(starter_case("diagnostic_off")).run()
+    out["wfb_diagnostic_motion_delta"] = float(np.max(np.abs(
+        data["payload_displacement_m"] - off_data["payload_displacement_m"])))
+    out["wfb_diagnostic_off_max"] = float(np.max(np.abs(
+        off_data["wfb_diagnostic"])))
+    # Solver refinement on the preserved plant.
+    lo, _ = Plant(replace(Config(), rtol=1e-7, atol=1e-10)).run()
+    hi, _ = Plant(replace(Config(), rtol=1e-10, atol=1e-13)).run()
+    out["solver_refinement_max_dev"] = float(np.max(np.abs(
+        lo["payload_displacement_m"] - hi["payload_displacement_m"])))
     out["pass"] = bool(
-        out["energy_residual_max_j"] < 1e-5
-        and out["momentum_drift_max"] < 1e-7
-        and out["zero_coupling_x2_max"] < 1e-10
+        out["energy_residual_max_j"] < 1e-6
+        and out["zero_coupling_peak_payload_m"] < 1e-9
         and out["wfb_diagnostic_motion_delta"] == 0.0
-        and out["symmetry_max_dev"] < 1e-7
-        and out["solver_refinement_max_dev"] < 1e-5)
+        and out["wfb_diagnostic_off_max"] == 0.0
+        and out["solver_refinement_max_dev"] < 1e-6)
     return out
 
 
 def g1_comparisons() -> dict:
-    """Conventional-model comparisons with blinded analysis labels.
-    The unblinding map is returned separately from the metrics."""
-    base = ResonatorConfig()
-    conditions = {}
-    for tag, hz in (("f0.8", 0.8), ("f1.0", 1.0), ("f1.25", 1.25)):
-        cfg = ResonatorConfig(drive_hz=base.resonance_hz * hz)
-        r = simulate(cfg)
-        conditions[f"detune_{tag}"] = float(np.max(np.abs(r["y"][0][-500:])))
-    for d in (0.05, 0.10, 0.20, 0.40):
-        conditions[f"separation_{d}"] = ResonatorConfig(separation_m=d).coupling_k
-    rng = np.random.default_rng(99)
+    """The starter's six cases as the G1 comparison set (known-model
+    predictions evaluated first), with blinded analysis labels, plus a
+    noise null on the extended plant."""
+    metrics = {}
+    for name in CASE_NAMES:
+        _, m = Plant(starter_case(name)).run()
+        metrics[name] = m
     blinded, unblind = {}, {}
-    for i, (name, val) in enumerate(sorted(conditions.items())):
+    for i, name in enumerate(sorted(metrics)):
         bid = f"cond_{i:02d}"
-        blinded[bid] = {"observable": val}
+        blinded[bid] = {
+            "peak_payload_displacement_m": metrics[name][
+                "peak_payload_displacement_m"],
+            "max_energy_residual_j": metrics[name]["max_energy_residual_j"],
+            "certificate_violations_sampled": metrics[name][
+                "certificate_violations_sampled"],
+        }
         unblind[bid] = name
-    # Nulls: drive off + noise on -> response must be attributable to the
-    # ledgered noise work alone (no hidden drive).
-    null_run = simulate_plant(PlantConfig(noise_n_rms=0.005), t_end=1.0, n=1001)
+    null_out, null_m = ExtendedPlant(
+        replace(Config(), drive_n=0.0), noise_n_rms=0.005).run()
     return {"blinded_metrics": blinded, "unblind": unblind,
-            "noise_null_max_response_m": float(np.max(np.abs(null_run["y"][0]))),
-            "noise_null_work_j": float(null_run["noise_work_j"][-1]),
+            "full_metrics": metrics,
+            "noise_null_peak_payload_m": null_m[
+                "peak_payload_displacement_m"],
+            "noise_null_work_j": null_m["noise_work_total_j"],
             "known_model_first": True}
 
 
@@ -81,9 +109,10 @@ def _paired_stats(ref: np.ndarray, test: np.ndarray, *, seed: int = 5,
 
 def g2_crp_comparison(*, n_starts: int = 24, seed: int = 2026,
                       kmax: float = 20.0) -> dict:
-    """Matched-budget controller comparison on held-out starts (seeds
-    disjoint from the archive's six). Verdict uses the directive's
-    proposed threshold and reports certificate violations in full."""
+    """Matched-budget controller comparison on held-out Lorenz starts
+    (the CRP archive benchmark plant; seeds disjoint from the
+    archive's six). Verdict uses the directive's proposed threshold
+    and reports certificate violations in full."""
     rng = np.random.default_rng(seed)
     starts = rng.uniform([-10.0, -10.0, 15.0], [15.0, 15.0, 40.0],
                          size=(n_starts, 3))

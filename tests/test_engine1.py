@@ -3,28 +3,28 @@ import unittest
 
 import numpy as np
 
-from sfts0.plant import PlantConfig, simulate_plant
-from sfts0.model import ResonatorConfig
+from sfts0.plant import ExtendedPlant
+from sfts0.model import Config
 from sfts0.wfb import WFBConfig, bridging, h_of_psi
 from sfts0.ust_hrm import build_surface, harmonic_project, spectral_filter
 from sfts0.ift import FIELD_NAMES, reaction, simulate_fields, spectral_coefficients
 
 
 class TestPlant(unittest.TestCase):
-    def test_energy_ledger_closes(self):
-        r = simulate_plant(PlantConfig(), t_end=1.0, n=1001)
-        self.assertLess(float(np.max(np.abs(r["energy_residual_j"]))), 1e-5)
-
-    def test_momentum_closes_with_internal_forces(self):
-        cfg = PlantConfig()
-        r = simulate_plant(cfg, t_end=1.0, n=1001)
-        drift = float(np.max(np.abs(r["momentum"] - r["momentum"][0])))
-        self.assertLess(drift, 1e-7)
+    def test_extended_ledger_closes_with_noise_and_em(self):
+        plant = ExtendedPlant(Config(duration_s=2.0), em_kappa=1e-6,
+                              noise_n_rms=0.002)
+        _, m = plant.run()
+        self.assertLess(m["max_energy_residual_j"], 1e-6)
+        self.assertGreater(abs(m["noise_work_total_j"]), 0.0)
 
     def test_heating_monotone_and_delay_reported(self):
-        r = simulate_plant(PlantConfig(), t_end=1.0, n=501)
-        self.assertTrue(np.all(np.diff(r["temperature_k"]) >= -1e-12))
-        self.assertAlmostEqual(r["propagation_delay_s"], 0.05 / 299_792_458.0)
+        from sfts0.plant import thermal_profile
+        out, m = ExtendedPlant(Config(duration_s=2.0)).run()
+        temp = thermal_profile(out)
+        self.assertTrue(np.all(np.diff(temp) >= -1e-12))
+        self.assertGreater(m["propagation_delay_s"], 0.0)
+        self.assertLess(m["propagation_delay_s"], 1e-9)
 
 
 class TestWFB(unittest.TestCase):

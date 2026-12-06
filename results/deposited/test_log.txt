@@ -1,0 +1,14 @@
+test_control_limits_and_ledger (test_model.TestSFTS0.test_control_limits_and_ledger) ... ok
+test_energy_ledger (test_model.TestSFTS0.test_energy_ledger) ... ok
+test_invalid_coupling (test_model.TestSFTS0.test_invalid_coupling) ... ok
+test_null (test_model.TestSFTS0.test_null) ... ok
+test_phase_and_global_phase (test_model.TestSFTS0.test_phase_and_global_phase) ... ok
+test_pulse_budget (test_model.TestSFTS0.test_pulse_budget) ... ok
+test_recoil (test_model.TestSFTS0.test_recoil) ... ok
+test_refinement (test_model.TestSFTS0.test_refinement) ... ok
+test_wfb_diagnostic_not_force (test_model.TestSFTS0.test_wfb_diagnostic_not_force) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.504s
+
+OK

@@ -1,0 +1,38 @@
+{
+  "n_starts": 24,
+  "seed": 2026,
+  "kmax": 20.0,
+  "median_final_error": {
+    "open": 17.18896107205595,
+    "pid": 0.015658663321306297,
+    "fixed3": 9.13610880877913e-09,
+    "fixed20": 1.569210500888843e-08,
+    "adaptive": 2.3058118678593496e-08
+  },
+  "adaptive_vs_pid": {
+    "paired_median_improvement": 0.9999987780513612,
+    "ci95": [
+      0.9999983392299273,
+      0.9999990755051472
+    ],
+    "n_pairs": 24
+  },
+  "adaptive_vs_fixed3": {
+    "paired_median_improvement": -0.6535579787773516,
+    "ci95": [
+      -3.1313246748758203,
+      0.02023291635179622
+    ],
+    "n_pairs": 24
+  },
+  "sampled_certificate_violations": {
+    "open": 23376,
+    "pid": 30182,
+    "fixed3": 0,
+    "fixed20": 0,
+    "adaptive": 0
+  },
+  "adaptive_feasible_at_cap_all_starts": true,
+  "verdict_proposed_threshold": false,
+  "note": "Sampled certificate checks are not all-time proofs; violations are reported, never hidden."
+}

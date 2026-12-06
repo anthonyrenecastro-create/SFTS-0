@@ -1,9 +1,10 @@
 {
-  "energy_residual_max_j": 5.481968307599193e-06,
-  "momentum_drift_max": 4.336808689942018e-18,
-  "zero_coupling_x2_max": 9.823434561040032e-12,
+  "energy_residual_max_j": 4.020763756662493e-15,
+  "momentum_reconstruction_max": 1.0587911840678754e-22,
+  "momentum_kind": "ALGEBRAIC",
+  "zero_coupling_peak_payload_m": 0.0,
   "wfb_diagnostic_motion_delta": 0.0,
-  "symmetry_max_dev": 0.0,
-  "solver_refinement_max_dev": 5.746814469437256e-08,
+  "wfb_diagnostic_off_max": 0.0,
+  "solver_refinement_max_dev": 6.308023764792225e-17,
   "pass": true
 }

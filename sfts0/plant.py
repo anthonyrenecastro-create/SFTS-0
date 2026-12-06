@@ -1,95 +1,97 @@
-"""Calibrated conventional plant (extends the starter model).
+"""Extended conventional-effects studies on the PRESERVED reference plant.
 
-Adds to `sfts0.model`'s exact-momentum core:
-- an energy ledger (kinetic + potential + dissipated + drive work),
-- conventional heating: dissipated power warms a thermal sink state,
-- an internal electromagnetic-attraction path between the resonators
-  (equal and opposite; cannot inject momentum),
-- seeded vibration/noise forcing (external, ledgered as noise work),
-- propagation delay reported as a quantity; at laboratory separations
-  it is far below solver resolution, so the coupling is evaluated
-  instantaneously and the delay is carried as a diagnostic (documented
-  lumped-surrogate limit, not hidden).
+`sfts0.model` (the supplied starter, verbatim) is the reference plant.
+This module subclasses it — without modifying it — to ledger two more
+conventional effects the directive requires the plant to account for:
 
-All forces remain conventional. The zero-coupling limit is exact.
+- seeded vibration/noise forcing on the internal oscillator coordinate
+  (external work, integrated and ledgered as its own channel), and
+- an electromagnetic-attraction path between payload and reaction body
+  modelled as a conservative 1/r potential on the separation
+  coordinate (its work is integrated and ledgered; it is internal and
+  cannot inject momentum into the reconstructed CoM).
+
+Heating is exact one-way post-processing of the reference plant's own
+dissipated-energy channel. Propagation delay at the reference
+separation (0.05 m) is 1.7e-10 s — far below solver resolution — and is
+reported as a diagnostic quantity, not integrated as a lag.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import numpy as np
 from scipy.integrate import solve_ivp
 
-from .model import ResonatorConfig
+from .model import Config, Plant
 
-C_LIGHT = 299_792_458.0  # m/s
-
-
-@dataclass(frozen=True)
-class PlantConfig:
-    resonator: ResonatorConfig = ResonatorConfig()
-    em_attraction: float = 0.0     # N m^2, F = em / (gap + x2 - x1)^2, internal
-    thermal_capacity_j_per_k: float = 50.0
-    ambient_k: float = 293.15
-    noise_n_rms: float = 0.0       # external vibration forcing (ledgered)
-    seed: int = 1234
+C_LIGHT = 299_792_458.0
 
 
-def simulate_plant(cfg: PlantConfig, *, t_end: float = 2.0, n: int = 2001,
-                   y0: np.ndarray | None = None, rtol: float = 1e-9) -> dict:
-    rc = cfg.resonator
-    rng = np.random.default_rng(cfg.seed)
-    # Fixed noise realization on the output grid (reproducible per seed).
-    t_grid = np.linspace(0.0, t_end, n)
-    noise = rng.normal(0.0, cfg.noise_n_rms, size=n) if cfg.noise_n_rms else np.zeros(n)
+class ExtendedPlant(Plant):
+    def __init__(self, c: Config, *, em_kappa: float = 0.0,
+                 noise_n_rms: float = 0.0, seed: int = 1234):
+        super().__init__(c)
+        self.em_kappa = em_kappa          # N m^2 in F_em = -kappa / r^2
+        self.noise_n_rms = noise_n_rms
+        rng = np.random.default_rng(seed)
+        self._t_grid = np.linspace(0.0, c.duration_s,
+                                   int(np.ceil(c.duration_s / c.sample_dt_s)) + 1)
+        self._noise = (rng.normal(0.0, noise_n_rms, size=len(self._t_grid))
+                       if noise_n_rms else np.zeros(len(self._t_grid)))
 
-    def noise_at(t: float) -> float:
-        return float(np.interp(t, t_grid, noise))
+    def _noise_at(self, t: float) -> float:
+        return float(np.interp(t, self._t_grid, self._noise))
 
-    def rhs(t: float, y: np.ndarray) -> np.ndarray:
-        x1, v1, x2, v2, xp, vp, _temp, e_diss, e_drive, e_noise = y
-        kc = rc.coupling_k
-        f_drive = rc.drive_amplitude * np.sin(2 * np.pi * rc.drive_hz * t)
-        f_noise = noise_at(t)
-        gap = max(rc.separation_m + (x2 - x1), 1e-4)
-        f_em = cfg.em_attraction / gap**2 if cfg.em_attraction else 0.0
-        f1 = (-rc.k1 * (x1 - xp) - kc * (x1 - x2) - rc.damping * (v1 - vp)
-              + f_drive + f_em + f_noise)
-        f2 = (-rc.k2 * (x2 - xp) - kc * (x2 - x1) - rc.damping * (v2 - vp)
-              - f_em)
-        fp = (rc.k1 * (x1 - xp) + rc.k2 * (x2 - xp) - f_drive - f_noise
-              + rc.damping * ((v1 - vp) + (v2 - vp)))
-        p_diss = rc.damping * ((v1 - vp) ** 2 + (v2 - vp) ** 2)
-        return np.array([
-            v1, f1 / rc.m1, v2, f2 / rc.m2, vp, fp / rc.platform_mass,
-            p_diss / cfg.thermal_capacity_j_per_k,      # dT/dt
-            p_diss,                                      # dE_diss/dt
-            f_drive * v1,                                # drive work rate
-            f_noise * v1,                                # noise work rate
-        ])
+    def rhs(self, t, y):
+        base = super().rhs(t, y[:10])
+        r, vr = y[4], y[5]
+        f_noise = self._noise_at(t)
+        f_em = -self.em_kappa / r**2 if self.em_kappa else 0.0
+        d = np.array(base, dtype=float)
+        d[2] += f_noise / self.c.oscillator_kg     # noise accel on q1
+        d[5] += f_em / self.mu                     # EM attraction on r
+        return np.r_[d, f_noise * y[2], f_em * vr]  # + noise work, EM work
 
-    y_init = np.zeros(10)
-    y_init[6] = cfg.ambient_k
-    if y0 is not None:
-        y_init[:6] = y0
-    sol = solve_ivp(rhs, (0.0, t_end), y_init, t_eval=t_grid,
-                    rtol=rtol, atol=rtol * 0.01, method="DOP853")
-    if not sol.success:
-        raise RuntimeError(f"plant integration failed: {sol.message}")
-    Y = sol.y
-    ke = 0.5 * (rc.m1 * Y[1] ** 2 + rc.m2 * Y[3] ** 2
-                + rc.platform_mass * Y[5] ** 2)
-    pe = (0.5 * rc.k1 * (Y[0] - Y[4]) ** 2 + 0.5 * rc.k2 * (Y[2] - Y[4]) ** 2
-          + 0.5 * rc.coupling_k * (Y[0] - Y[2]) ** 2)
-    total = ke + pe + Y[7]                      # + dissipated
-    supplied = (Y[7][0] + ke[0] + pe[0]) + Y[8] + Y[9]  # initial + work in
-    momentum = rc.m1 * Y[1] + rc.m2 * Y[3] + rc.platform_mass * Y[5]
-    return {
-        "t": t_grid, "y": Y, "kinetic_j": ke, "potential_j": pe,
-        "dissipated_j": Y[7], "drive_work_j": Y[8], "noise_work_j": Y[9],
-        "temperature_k": Y[6], "momentum": momentum,
-        "energy_residual_j": total - supplied,
-        "propagation_delay_s": rc.separation_m / C_LIGHT,
-        "config": cfg,
-    }
+    def run(self):
+        c = self.c
+        ph = c.initial_phase_rad
+        y0 = np.array([c.q_scale_m, c.q_scale_m * np.cos(ph), 0.0,
+                       -self.w[1] * c.q_scale_m * np.sin(ph),
+                       c.separation_m, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        times = self._t_grid
+        sol = solve_ivp(self.rhs, (0, c.duration_s), y0, t_eval=times,
+                        method="DOP853", rtol=c.rtol, atol=c.atol,
+                        max_step=1 / (24 * max(c.f1_hz, c.f2_hz, c.drive_hz)))
+        if not sol.success or not np.isfinite(sol.y).all():
+            raise RuntimeError(sol.message)
+        y = sol.y.T
+        obs = np.array([self.observables(t, s) for t, s in zip(times, y)])
+        E, fc, ftotal, ctrl, V, res, kreq, drive, loss, bridge = obs.T
+        disp = y[:, 4] - c.separation_m
+        mp, mr = c.payload_kg, c.reaction_kg
+        xp = mr / (mp + mr) * disp
+        ledger = (E - E[0] - y[:, 6] - y[:, 7] - y[:, 10] - y[:, 11]
+                  + y[:, 8])
+        output = dict(
+            time_s=times, payload_displacement_m=xp, energy_j=E,
+            drive_work_j=y[:, 6], control_work_j=y[:, 7],
+            dissipated_j=y[:, 8], noise_work_j=y[:, 10],
+            em_work_j=y[:, 11], energy_residual_j=ledger,
+            wfb_diagnostic=bridge, lyapunov_v=V,
+            certificate_residual=res, required_gain=kreq,
+            control_force_n=ctrl)
+        metrics = dict(
+            max_energy_residual_j=float(np.max(np.abs(ledger))),
+            peak_payload_displacement_m=float(np.max(np.abs(xp))),
+            noise_work_total_j=float(y[-1, 10]),
+            em_work_total_j=float(y[-1, 11]),
+            certificate_violations_sampled=int(np.sum(res > 1e-10)),
+            propagation_delay_s=c.separation_m / C_LIGHT,
+            numerical_only=True)
+        return output, metrics
+
+
+def thermal_profile(output: dict, *, capacity_j_per_k: float = 50.0,
+                    ambient_k: float = 293.15) -> np.ndarray:
+    """Temperature from the plant's own dissipated-energy channel."""
+    return ambient_k + np.asarray(output["dissipated_j"]) / capacity_j_per_k

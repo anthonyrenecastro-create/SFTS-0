@@ -9,7 +9,7 @@ from sfts0.ust_hrm import build_surface
 from sfts0.qagle import covariant_energy, gauge_transform, simulate_qagle
 from sfts0 import crp
 from sfts0.cqeb import CQEBBank, CQEBError
-from sfts0.pulse import PulseSpec
+from sfts0.pulse import PulseBudget
 from sfts0.metrology import SensorModel, com_check, import_record_csv
 from sfts0.supervisor import Context, GateError, State, Supervisor
 
@@ -46,6 +46,10 @@ class TestCRP(unittest.TestCase):
         self.assertLess(crp.run_lorenz(x0, "fixed20")["final_error"], 1e-6)
         self.assertGreater(crp.run_lorenz(x0, "open")["final_error"], 1.0)
 
+    def test_pid_runs_and_reduces_error(self):
+        r = crp.run_lorenz(np.array([1.0, 1.0, 1.0]), "pid")
+        self.assertLess(r["final_error"], 0.5)
+
     def test_low_cap_infeasible_and_reported(self):
         r = crp.run_lorenz(np.array([1.0, 1.0, 1.0]), "adaptive", kmax=0.1)
         self.assertFalse(r["feasible_at_cap"])
@@ -56,20 +60,24 @@ class TestCQEB(unittest.TestCase):
     def test_charge_discharge_cycle(self):
         bank = CQEBBank()
         bank.charge()
+        self.assertAlmostEqual(bank.stored_j, 1.125)   # starter budget
         out = bank.discharge()
-        self.assertAlmostEqual(out["e_delivered_j"], 1.0)
+        self.assertAlmostEqual(out["delivered_j"], 1.0)
         self.assertAlmostEqual(bank.stored_j, 0.0)
 
     def test_refusals(self):
         bank = CQEBBank()
         with self.assertRaises(CQEBError):
             bank.discharge()          # nothing stored
-        bank.charge(); bank.discharge()
         bank.charge()
         with self.assertRaises(CQEBError):
-            bank.discharge()          # cooldown active
-        bank.wait(400.0)
-        bank.discharge()              # after cooldown: fine
+            bank.charge()             # 2 x 1.125 J > 2 J usable capacity
+        fast = CQEBBank(budget=PulseBudget(charge_w=100.0))
+        fast.charge(); fast.discharge(); fast.charge()
+        with self.assertRaises(CQEBError):
+            fast.discharge()          # cooldown still active
+        fast.wait(2.0)
+        fast.discharge()              # after cooldown: fine
 
 
 class TestMetrology(unittest.TestCase):

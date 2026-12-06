@@ -91,7 +91,7 @@ def run_lorenz(x0: np.ndarray, kind: str, *, kmax: float = 20.0,
 
     def ode(t: float, y: np.ndarray) -> np.ndarray:
         x = y[:3]
-        u, _, _ = control(x, kind, kmax=kmax, rate=rate, int_e=y[6:9])
+        u, _, _ = control(x, kind, kmax=kmax, rate=rate, int_e=y[5:8])
         return np.r_[f(x) + u, u @ u, np.linalg.norm(u), (x - TARGET)]
 
     y0 = np.r_[np.asarray(x0, float), 0.0, 0.0, np.zeros(3)]
@@ -101,7 +101,7 @@ def run_lorenz(x0: np.ndarray, kind: str, *, kmax: float = 20.0,
     if not sol.success:
         raise RuntimeError(f"Lorenz integration failed: {sol.message}")
     X = sol.y[:3].T
-    int_e = sol.y[6:9].T  # integrated error, for exact PID replay
+    int_e = sol.y[5:8].T  # integrated error, for exact PID replay
     errs = np.linalg.norm(X - TARGET, axis=1)
     violations = 0
     max_req = 0.0

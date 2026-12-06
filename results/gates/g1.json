@@ -1,37 +1,137 @@
 {
   "blinded_metrics": {
     "cond_00": {
-      "observable": 0.0007400614398919794
+      "peak_payload_displacement_m": 3.956840226689396e-06,
+      "max_energy_residual_j": 3.619066851756614e-15,
+      "certificate_violations_sampled": 518
     },
     "cond_01": {
-      "observable": 0.004356153208257693
+      "peak_payload_displacement_m": 4.769140828036528e-06,
+      "max_energy_residual_j": 4.020763756662493e-15,
+      "certificate_violations_sampled": 528
     },
     "cond_02": {
-      "observable": 0.0009018264971236494
+      "peak_payload_displacement_m": 4.769140828036528e-06,
+      "max_energy_residual_j": 4.020763756662493e-15,
+      "certificate_violations_sampled": 528
     },
     "cond_03": {
-      "observable": 2.0
+      "peak_payload_displacement_m": 4.237299717680337e-06,
+      "max_energy_residual_j": 3.703200940341489e-15,
+      "certificate_violations_sampled": 542
     },
     "cond_04": {
-      "observable": 0.5
+      "peak_payload_displacement_m": 0.0,
+      "max_energy_residual_j": 4.506377909718751e-15,
+      "certificate_violations_sampled": 0
     },
     "cond_05": {
-      "observable": 0.125
-    },
-    "cond_06": {
-      "observable": 0.03125
+      "peak_payload_displacement_m": 4.752656910674128e-06,
+      "max_energy_residual_j": 3.868650191862777e-15,
+      "certificate_violations_sampled": 524
     }
   },
   "unblind": {
-    "cond_00": "detune_f0.8",
-    "cond_01": "detune_f1.0",
-    "cond_02": "detune_f1.25",
-    "cond_03": "separation_0.05",
-    "cond_04": "separation_0.1",
-    "cond_05": "separation_0.2",
-    "cond_06": "separation_0.4"
+    "cond_00": "adaptive_control",
+    "cond_01": "baseline",
+    "cond_02": "diagnostic_off",
+    "cond_03": "fixed_control",
+    "cond_04": "null_coupling",
+    "cond_05": "phase_pi"
   },
-  "noise_null_max_response_m": 0.0029507667937949456,
-  "noise_null_work_j": 7.575729627921656e-06,
+  "full_metrics": {
+    "baseline": {
+      "model": "conventional_local_coupling",
+      "policy": "off",
+      "peak_payload_displacement_m": 4.769140828036528e-06,
+      "rms_payload_displacement_m": 3.592995671565998e-06,
+      "final_payload_displacement_m": -4.1845836947634885e-06,
+      "peak_coupling_force_n": 2.205211100999723e-05,
+      "max_energy_residual_j": 4.020763756662493e-15,
+      "max_reconstructed_momentum_residual": 1.0587911840678754e-22,
+      "positive_actuator_work_j": 0.0011947825098794903,
+      "squared_control_effort_n2_s": 0.0,
+      "certificate_violations_sampled": 528,
+      "peak_control_force_n": 0.0,
+      "numerical_only": true
+    },
+    "null_coupling": {
+      "model": "conventional_local_coupling",
+      "policy": "off",
+      "peak_payload_displacement_m": 0.0,
+      "rms_payload_displacement_m": 0.0,
+      "final_payload_displacement_m": 0.0,
+      "peak_coupling_force_n": 0.0,
+      "max_energy_residual_j": 4.506377909718751e-15,
+      "max_reconstructed_momentum_residual": 0.0,
+      "positive_actuator_work_j": 0.0012685741466945749,
+      "squared_control_effort_n2_s": 0.0,
+      "certificate_violations_sampled": 0,
+      "peak_control_force_n": 0.0,
+      "numerical_only": true
+    },
+    "diagnostic_off": {
+      "model": "conventional_local_coupling",
+      "policy": "off",
+      "peak_payload_displacement_m": 4.769140828036528e-06,
+      "rms_payload_displacement_m": 3.592995671565998e-06,
+      "final_payload_displacement_m": -4.1845836947634885e-06,
+      "peak_coupling_force_n": 2.205211100999723e-05,
+      "max_energy_residual_j": 4.020763756662493e-15,
+      "max_reconstructed_momentum_residual": 1.0587911840678754e-22,
+      "positive_actuator_work_j": 0.0011947825098794903,
+      "squared_control_effort_n2_s": 0.0,
+      "certificate_violations_sampled": 528,
+      "peak_control_force_n": 0.0,
+      "numerical_only": true
+    },
+    "phase_pi": {
+      "model": "conventional_local_coupling",
+      "policy": "off",
+      "peak_payload_displacement_m": 4.752656910674128e-06,
+      "rms_payload_displacement_m": 3.6334330645825663e-06,
+      "final_payload_displacement_m": -4.123266485530428e-06,
+      "peak_coupling_force_n": 2.2051530485865064e-05,
+      "max_energy_residual_j": 3.868650191862777e-15,
+      "max_reconstructed_momentum_residual": 2.117582368135751e-22,
+      "positive_actuator_work_j": 0.0011857090544157018,
+      "squared_control_effort_n2_s": 0.0,
+      "certificate_violations_sampled": 524,
+      "peak_control_force_n": 0.0,
+      "numerical_only": true
+    },
+    "fixed_control": {
+      "model": "conventional_local_coupling",
+      "policy": "fixed",
+      "peak_payload_displacement_m": 4.237299717680337e-06,
+      "rms_payload_displacement_m": 3.5063060518961785e-06,
+      "final_payload_displacement_m": -4.152048170722153e-06,
+      "peak_coupling_force_n": 2.2052098092024817e-05,
+      "max_energy_residual_j": 3.703200940341489e-15,
+      "max_reconstructed_momentum_residual": 5.293955920339377e-23,
+      "positive_actuator_work_j": 0.0011947849217177151,
+      "squared_control_effort_n2_s": 2.43819704930906e-12,
+      "certificate_violations_sampled": 542,
+      "peak_control_force_n": 1.3045946918563875e-06,
+      "numerical_only": true
+    },
+    "adaptive_control": {
+      "model": "conventional_local_coupling",
+      "policy": "adaptive",
+      "peak_payload_displacement_m": 3.956840226689396e-06,
+      "rms_payload_displacement_m": 3.2419719594193055e-06,
+      "final_payload_displacement_m": -3.872835151772956e-06,
+      "peak_coupling_force_n": 2.2051999170228126e-05,
+      "max_energy_residual_j": 3.619066851756614e-15,
+      "max_reconstructed_momentum_residual": 5.293955920339377e-23,
+      "positive_actuator_work_j": 0.0011947824447648705,
+      "squared_control_effort_n2_s": 1.5419362196124036e-11,
+      "certificate_violations_sampled": 518,
+      "peak_control_force_n": 3.713041324506339e-06,
+      "numerical_only": true
+    }
+  },
+  "noise_null_peak_payload_m": 1.2892136747486267e-06,
+  "noise_null_work_j": 7.594757919424282e-05,
   "known_model_first": true
 }
