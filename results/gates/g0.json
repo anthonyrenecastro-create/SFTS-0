@@ -1,0 +1,9 @@
+{
+  "energy_residual_max_j": 5.481968307599193e-06,
+  "momentum_drift_max": 4.336808689942018e-18,
+  "zero_coupling_x2_max": 9.823434561040032e-12,
+  "wfb_diagnostic_motion_delta": 0.0,
+  "symmetry_max_dev": 0.0,
+  "solver_refinement_max_dev": 5.746814469437256e-08,
+  "pass": true
+}

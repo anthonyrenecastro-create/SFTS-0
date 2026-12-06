@@ -1,0 +1,37 @@
+{
+  "blinded_metrics": {
+    "cond_00": {
+      "observable": 0.0007400614398919794
+    },
+    "cond_01": {
+      "observable": 0.004356153208257693
+    },
+    "cond_02": {
+      "observable": 0.0009018264971236494
+    },
+    "cond_03": {
+      "observable": 2.0
+    },
+    "cond_04": {
+      "observable": 0.5
+    },
+    "cond_05": {
+      "observable": 0.125
+    },
+    "cond_06": {
+      "observable": 0.03125
+    }
+  },
+  "unblind": {
+    "cond_00": "detune_f0.8",
+    "cond_01": "detune_f1.0",
+    "cond_02": "detune_f1.25",
+    "cond_03": "separation_0.05",
+    "cond_04": "separation_0.1",
+    "cond_05": "separation_0.2",
+    "cond_06": "separation_0.4"
+  },
+  "noise_null_max_response_m": 0.0029507667937949456,
+  "noise_null_work_j": 7.575729627921656e-06,
+  "known_model_first": true
+}
