@@ -20,6 +20,8 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--out", type=Path, default=Path("results/gates"))
     c = sub.add_parser("campaign")
     c.add_argument("--out", type=Path, default=Path("results/campaign"))
+    e = sub.add_parser("e18v03")
+    e.add_argument("--out", type=Path, default=Path("results/campaign"))
     k = sub.add_parser("coupled")
     k.add_argument("--genus", type=int, default=1)
     args = ap.parse_args(argv)
@@ -38,6 +40,14 @@ def main(argv: list[str] | None = None) -> int:
         (args.out / "campaign.json").write_text(json.dumps(result, indent=2))
         print(f"campaign written to {args.out} "
               f"(frozen hash {result['frozen_hash'][:12]}...)")
+    elif args.cmd == "e18v03":
+        from .campaign import run_e18_v03
+        args.out.mkdir(parents=True, exist_ok=True)
+        result = run_e18_v03()
+        (args.out / "e18_v03.json").write_text(json.dumps(result, indent=2))
+        print(f"E18 v0.3 written to {args.out} "
+              f"(deviation {result['relative_deviation']:.3f} vs tolerance "
+              f"{result['tolerance']}, within: {result['within_tolerance']})")
     elif args.cmd == "coupled":
         from .coupled_field import CoupledField
         from .ust_hrm import build_surface

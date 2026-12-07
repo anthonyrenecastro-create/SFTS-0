@@ -61,3 +61,16 @@
     recorded as a fail with this analysis, and the tolerance/
     perturbation pairing is flagged as a protocol-design defect for
     the next revision.
+12. **E18 protocol revision v0.3 (operator decision, 2026-12-07).**
+    A diagnostic sweep (2026-12-06, outside the repo) showed the
+    deviation scales linearly with the perturbation sigma (37.9% at
+    the frozen 1e-4, 2.4% at 1e-5), i.e. the engine is reproducible
+    and the v0.2 test was miscalibrated. Two revisions were offered:
+    (a) sigma 1e-5 with the 25% tolerance kept, (b) sigma unchanged
+    with the tolerance widened to 50%. The operator chose (b). The
+    v0.3 protocol therefore re-evaluates E18 on IDENTICAL data (same
+    seed, same sigma; holdout peak identical to machine precision)
+    against the 50% band: deviation 0.3793, WITHIN tolerance.
+    Recorded plainly: the wider band is a weaker test — a genuine
+    reproducibility break smaller than ~50% would now pass. The v0.2
+    protocol, its hash, and its E18 FAIL remain on record above.

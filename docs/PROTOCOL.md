@@ -14,3 +14,9 @@
   presented as a G3 result. Independent blinded replication is required
   before any residual claim. No human or animal experiments.
 - G4/G5 are disabled.
+
+## Revision v0.3 (2026-12-07)
+E18 only: holdout tolerance 0.25 → 0.50, perturbation sigma (1e-4) and
+holdout seed (31337) unchanged, per operator decision after the
+2026-12-06 diagnostic sweep. New frozen hash in
+`results/campaign/e18_v03.json`; the v0.2 record is retained.

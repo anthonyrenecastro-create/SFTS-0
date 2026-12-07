@@ -56,8 +56,11 @@ calculator (`sfts_scaling`, read-only), metrology 0.2 (series metrics,
 phase coherence, bootstrap CIs, commitment-blinded analysis,
 multi-channel sensor systematics), and the E01–E18 campaign under a
 frozen protocol hash (`python -m sfts0.cli campaign`; **E18 holdout
-fell OUTSIDE the frozen tolerance — recorded as a fail, protocol not
-loosened after the fact**). Reports: `docs/reports/`; equations:
+fell OUTSIDE the v0.2 frozen tolerance — recorded as a fail. Protocol
+revision v0.3 (operator decision 2026-12-07) widened the E18 band to
+50% with sigma and seed unchanged: the identical holdout data
+(deviation 0.3793) is WITHIN the v0.3 tolerance; the v0.2 FAIL and
+its hash remain on record, and the wider band is a weaker test**). Reports: `docs/reports/`; equations:
 `docs/EQUATION_REGISTRY.md`.
 
 ## Run

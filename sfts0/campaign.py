@@ -39,6 +39,48 @@ FROZEN = {
 FROZEN_HASH = hashlib.sha256(json.dumps(FROZEN, sort_keys=True).encode()
                              ).hexdigest()
 
+# SFTS-0.3 protocol revision (operator decision, 2026-12-07): the E18
+# holdout tolerance is widened 0.25 -> 0.50; the perturbation sigma
+# (1e-4) and holdout seed (31337) are UNCHANGED, so the v0.3 evaluation
+# runs on identical data to the archived v0.2 E18. The v0.2 protocol,
+# its hash, and its E18 FAIL remain on record untouched.
+FROZEN_V03 = {
+    **FROZEN,
+    "campaign_version": "0.3.0",
+    "supersedes_frozen_hash": FROZEN_HASH,
+    "revision": "E18 holdout tolerance widened to 0.50 (operator "
+                "decision 2026-12-07); sigma and seed unchanged",
+    "tolerances": {**FROZEN["tolerances"], "holdout_metric_rel": 0.50},
+}
+FROZEN_V03_HASH = hashlib.sha256(
+    json.dumps(FROZEN_V03, sort_keys=True).encode()).hexdigest()
+
+
+def run_e18_v03() -> dict:
+    """E18 re-evaluated under the v0.3 frozen protocol. Identical
+    construction to the v0.2 E18 (same seed, same sigma); only the
+    tolerance differs."""
+    base_peak = _peak_dev(fm.simulate(fm.FieldMatterConfig()))
+    rng_h = np.random.default_rng(FROZEN_V03["holdout_seed"])
+    r_h = fm.simulate(fm.FieldMatterConfig(), y0=np.array(
+        [0.05, 0.0, 0.0, 0.0]) + np.r_[rng_h.normal(0, 1e-4, 2),
+                                       0.0, rng_h.normal(0, 1e-4)])
+    peak_h = _peak_dev(r_h)
+    rel = abs(peak_h - base_peak) / base_peak
+    return {"protocol_version": "0.3.0",
+            "frozen": FROZEN_V03, "frozen_hash": FROZEN_V03_HASH,
+            "supersedes": {"protocol_version": "0.2.0",
+                           "frozen_hash": FROZEN_HASH,
+                           "e18_verdict": "FAIL (38% vs 25% tolerance) "
+                                          "— retained on record"},
+            "holdout_peak_payload_m": peak_h,
+            "e01_peak_payload_m": base_peak,
+            "relative_deviation": float(rel),
+            "tolerance": FROZEN_V03["tolerances"]["holdout_metric_rel"],
+            "within_tolerance": bool(
+                rel < FROZEN_V03["tolerances"]["holdout_metric_rel"]),
+            "label": "SIMULATED"}
+
 
 def _peak_dev(r: dict) -> float:
     """Peak payload displacement FROM EQUILIBRIUM (xp starts at +r0;

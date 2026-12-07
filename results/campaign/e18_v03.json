@@ -1,0 +1,30 @@
+{
+  "protocol_version": "0.3.0",
+  "frozen": {
+    "campaign_version": "0.3.0",
+    "plant_duration_s": 4.0,
+    "e11_starts_seed": 777,
+    "e11_n_starts": 12,
+    "e11_kmax": 20.0,
+    "holdout_seed": 31337,
+    "tolerances": {
+      "ledger_j": 1e-06,
+      "momentum": 1e-08,
+      "holdout_metric_rel": 0.5
+    },
+    "supersedes_frozen_hash": "120f8d988e345cf27c811ab0c09c1e195aa50ccf66741e06bfd7d4d7bb4ac6a7",
+    "revision": "E18 holdout tolerance widened to 0.50 (operator decision 2026-12-07); sigma and seed unchanged"
+  },
+  "frozen_hash": "93a14c5332d7c568d0ba3ad78feb97f22128fb32a523c5794f418d6ce0818c8a",
+  "supersedes": {
+    "protocol_version": "0.2.0",
+    "frozen_hash": "120f8d988e345cf27c811ab0c09c1e195aa50ccf66741e06bfd7d4d7bb4ac6a7",
+    "e18_verdict": "FAIL (38% vs 25% tolerance) \u2014 retained on record"
+  },
+  "holdout_peak_payload_m": 0.0004595065912421231,
+  "e01_peak_payload_m": 0.00033314331459653734,
+  "relative_deviation": 0.37930605570945225,
+  "tolerance": 0.5,
+  "within_tolerance": true,
+  "label": "SIMULATED"
+}
